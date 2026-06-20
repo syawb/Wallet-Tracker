@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Crypto Wallet Tracker - Real-time portfolio viewer, token holdings, historical analytics and multi-chain tracker.">
+    <title>Crypto Wallet Tracker | Web3 Portfolio Viewer</title>
+    <!-- Google Fonts Preconnect -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Google Fonts Link (moved from CSS @import for performance) -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons (Asynchronous loading to prevent render-blocking) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
+    <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
+    <!-- Main Style Sheet -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- ChartJS CDN (deferred) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js" defer></script>
+</head>
+<body>
+
+    <!-- Backdrop for Drawer -->
+    <div id="backdrop" class="backdrop"></div>
+
+    <!-- Navigation Header -->
+    <header class="navbar">
+        <a href="index.html" class="nav-brand" id="nav-logo">
+            <span class="brand-icon">⚡</span>
+            <span class="brand-name">Antigravity</span>
+            <span class="brand-tag">Tracker</span>
+        </a>
+
+        <!-- Live Crypto Ticker (Mocked Live Feed) -->
+        <div class="nav-ticker" id="ticker-feed">
+            <div class="ticker-item">
+                <span>BTC</span>
+                <span class="ticker-price" id="ticker-btc">$67,200.50</span>
+                <span class="ticker-change up" id="ticker-btc-change">+1.4%</span>
+            </div>
+            <div class="ticker-item">
+                <span>ETH</span>
+                <span class="ticker-price" id="ticker-eth">$3,450.25</span>
+                <span class="ticker-change down" id="ticker-eth-change">-0.8%</span>
+            </div>
+            <div class="ticker-item">
+                <span>POL</span>
+                <span class="ticker-price" id="ticker-pol">$0.58</span>
+                <span class="ticker-change up" id="ticker-pol-change">+2.1%</span>
+            </div>
+            <div class="ticker-item">
+                <span>BNB</span>
+                <span class="ticker-price" id="ticker-bnb">$580.60</span>
+                <span class="ticker-change up" id="ticker-bnb-change">+0.3%</span>
+            </div>
+        </div>
+
+        <div class="nav-actions">
+            <button class="btn btn-secondary btn-icon-only" id="btn-open-settings" title="Settings">
+                <i class="fas fa-sliders-h"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="container">
+        
+        <!-- Hero Search Section -->
+        <section class="hero-section">
+            <h1 class="hero-title">Crypto Wallet Tracker</h1>
+            <p class="hero-subtitle">Track portfolios, asset allocations, historical performance, and recent transactions across multi-chain wallets in real-time.</p>
+            
+            <div class="search-container">
+                <form id="search-form" class="search-box-wrapper">
+                    <i class="fas fa-search search-icon"></i>
+                    <input type="text" id="wallet-address-input" class="search-input" placeholder="Paste Ethereum / EVM address (0x...)" required autocomplete="off">
+                    <select id="network-select" class="search-select" title="Select Network">
+                        <option value="ethereum">Ethereum</option>
+                        <option value="polygon">Polygon</option>
+                        <option value="bsc">BNB Chain</option>
+                        <option value="arbitrum">Arbitrum</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary" id="search-submit-btn">Track Wallet</button>
+                </form>
+                
+                <div class="demo-chips">
+                    <span class="demo-chip-label" style="font-size: 12px; color: var(--text-muted); align-self: center; margin-right: 4px;">Quick Demo:</span>
+                    <button class="demo-chip" data-address="0x71C350588213545b51d7e3A289036f1687590000" data-network="ethereum">🐋 Ethereum Whale</button>
+                    <button class="demo-chip" data-address="0x9965503B1a059400000000000000000000000001" data-network="polygon">🚜 DeFi Farmer</button>
+                    <button class="demo-chip" data-address="0xDeFeA78900000000000000000000000000000002" data-network="ethereum">🎨 NFT Collector</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Stats Overview Banner -->
+        <section class="stats-grid glass-card glow-card-green" data-skeleton>
+            <div class="stat-item">
+                <div class="stat-label">Net Asset Value</div>
+                <div class="stat-value" id="summary-net-value">$0.00</div>
+                <div id="summary-change" class="stat-change up">
+                    <i class="fas fa-arrow-trend-up"></i> +0.00% (24h)
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Active Wallet Address</div>
+                <div class="stat-value" id="summary-address" style="font-size: 20px; font-family: monospace; word-break: break-all;">0x000...000</div>
+                <div style="font-size: 13px; color: var(--text-secondary); display: flex; gap: 8px; margin-top: 4px;">
+                    <a href="#" id="btn-copy-address" style="color: var(--primary); text-decoration: none;" title="Copy to clipboard">
+                        <i class="far fa-copy"></i> Copy Address
+                    </a>
+                    <span id="star-wallet-container">
+                        <a href="#" id="btn-star-wallet" style="color: var(--text-secondary); text-decoration: none;" title="Add to Watchlist">
+                            <i class="far fa-star"></i> Watchlist
+                        </a>
+                    </span>
+                </div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">Network & Nodes</div>
+                <div class="stat-value" id="summary-network" style="font-size: 20px; display: flex; align-items: center; gap: 8px;">
+                    💎 Ethereum
+                </div>
+                <div style="font-size: 13px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; margin-top: 4px;">
+                    <span class="pulse-indicator"></span>
+                    <span id="rpc-status-lbl">Node Connected (Mock RPC)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Core Dashboard Workspace -->
+        <div class="dashboard-grid">
+            
+            <!-- Left Side Elements (Overview charts & holdings) -->
+            <div class="dashboard-column">
+                
+                <!-- Performance History Chart -->
+                <section class="glass-card" data-skeleton>
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-chart-line"></i> Portfolio Performance</h2>
+                        <span style="font-size: 12px; color: var(--text-secondary);">Last 30 Days (USD)</span>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="performance-chart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Token Balances Table -->
+                <section class="glass-card" data-skeleton>
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-coins"></i> Token Holdings</h2>
+                        <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" id="btn-export-holdings">
+                            <i class="fas fa-file-export"></i> Export Holdings
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="custom-table" id="holdings-table">
+                            <thead>
+                                <tr>
+                                    <th>Asset</th>
+                                    <th>Price</th>
+                                    <th>Balance</th>
+                                    <th>Valuation (USD) / Alloc</th>
+                                </tr>
+                            </thead>
+                            <tbody id="holdings-tbody">
+                                <!-- JS Populated -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Right Side Elements (Watchlists & Allocations) -->
+            <div class="dashboard-column">
+                
+                <!-- Asset Allocation Doughnut Chart -->
+                <section class="glass-card" data-skeleton>
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-chart-pie"></i> Asset Allocation</h2>
+                    </div>
+                    <div class="chart-container" style="height: 200px;">
+                        <canvas id="allocation-chart"></canvas>
+                    </div>
+                </section>
+
+                <!-- Watchlist Panel -->
+                <section class="glass-card" id="watchlist-panel">
+                    <div class="panel-header">
+                        <h2 class="panel-title"><i class="fas fa-star" style="color: var(--warning);"></i> Pinned Watchlist</h2>
+                    </div>
+                    <div class="watchlist-list" id="watchlist-container">
+                        <!-- JS Populated -->
+                    </div>
+                </section>
+            </div>
+
+        </div>
+
+        <!-- Transactions Logs Panel -->
+        <section class="glass-card" data-skeleton>
+            <div class="panel-header">
+                <h2 class="panel-title"><i class="fas fa-receipt"></i> Recent Transactions</h2>
+                
+                <div style="display: flex; gap: 12px;">
+                    <select id="tx-filter" class="search-select" title="Filter Transactions" style="padding: 6px 12px; font-size: 12px;">
+                        <option value="all">All Directions</option>
+                        <option value="in">Inflow (Receive)</option>
+                        <option value="out">Outflow (Send)</option>
+                    </select>
+                    
+                    <button class="btn btn-secondary" style="font-size: 12px; padding: 6px 12px;" id="btn-export-tx">
+                        <i class="fas fa-file-arrow-down"></i> Export CSV
+                    </button>
+                </div>
+            </div>
+            
+            <div class="table-wrapper">
+                <table class="custom-table" id="transactions-table">
+                    <thead>
+                        <tr>
+                            <th>Tx Hash</th>
+                            <th>Time</th>
+                            <th>Direction</th>
+                            <th>Method</th>
+                            <th>Amount</th>
+                            <th>Value (USD)</th>
+                            <th>Counterparty Address</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactions-tbody">
+                        <!-- JS Populated -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                <span id="tx-pagination-info">0-0 of 0</span>
+                <div class="pagination-controls">
+                    <button class="pagination-btn" id="tx-prev-btn" disabled><i class="fas fa-chevron-left"></i> Prev</button>
+                    <button class="pagination-btn" id="tx-next-btn" disabled>Next <i class="fas fa-chevron-right"></i></button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Slide-out Settings Drawer -->
+    <div class="drawer" id="settings-drawer">
+        <div class="drawer-header">
+            <h3 class="drawer-title">Configuration Settings</h3>
+            <button class="drawer-close" id="btn-close-settings">&times;</button>
+        </div>
+        
+        <div class="drawer-content">
+            <div class="form-group">
+                <label class="form-label" for="settings-mode">Data Source Mode</label>
+                <select id="settings-mode" class="form-input">
+                    <option value="mock">Demo / Simulated Mode</option>
+                    <option value="real">Real Network RPC (Beta)</option>
+                </select>
+                <span class="form-help">Simulated Mode automatically fills wallet data deterministically without requiring API keys.</span>
+            </div>
+
+            <div class="form-group" id="group-api-key" style="display: none;">
+                <label class="form-label" for="settings-api-key">Etherscan API Key</label>
+                <input type="password" id="settings-api-key" class="form-input" placeholder="Paste your API key here...">
+                <span class="form-help">Used to fetch real gas and block explorer transactions. Stored securely in LocalStorage.</span>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="settings-custom-rpc">Custom RPC Node Endpoint</label>
+                <input type="text" id="settings-custom-rpc" class="form-input" placeholder="https://mainnet.infura.io/v3/your-key">
+                <span class="form-help">Optionally query real-world blockchain data directly.</span>
+            </div>
+
+            <div style="margin-top: 12px; border-top: 1px solid var(--border-color); padding-top: 20px;">
+                <button class="btn btn-primary" id="btn-save-settings" style="width: 100%;">Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core App Logic (bundled modules) -->
+    <script type="module" src="js/config.js"></script>
+    <script type="module" src="js/api.js"></script>
+    <script type="module" src="js/wallet.js"></script>
+    <script type="module" src="js/ui.js"></script>
+    <script type="module" src="js/charts.js"></script>
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
